@@ -1,0 +1,30 @@
+#!/bin/sh
+# Maintainer script: run after the files are unpacked and after any old
+# version is removed.
+#
+# What it does: nothing. That is the point.
+#
+# Revision 2 of docs/ui-spec.md dropped the in-game component, so there is no
+# data to copy into a game folder at all. This script must never write into one
+# anyway: it runs as root, it has no idea which of the several possible game
+# folders belongs to which user, and anything written here would be owned by
+# root and wrong for everyone. Dependencies are declared in debian/control and
+# installed by apt before this script runs, so there is nothing here that needs
+# to install anything either.
+#
+# packaging/tests/test_packaging.py runs this script under `sh`, with a fake
+# HOME and a stubbed game folder, and fails if any byte in that folder changes.
+# If you believe this script needs a line of shell, the test is what has to
+# change alongside it.
+#
+# dpkg passes `configure` or `abort-upgrade`; both are handled the same way,
+# which is to say not at all.
+set -eu
+case "${1:-}" in
+    configure|abort-upgrade) ;;
+    *)
+        echo "gamepadspeak postinst: unexpected argument '$1'" >&2
+        exit 1
+        ;;
+esac
+exit 0

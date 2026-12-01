@@ -1,0 +1,29 @@
+# The desktop entry that ships inside the AppImage (usr/share/applications/).
+#
+# `Exec` names the AppRun entry point, not a bare command: inside an AppImage the
+# launcher must go through AppRun so APPDIR is set and the bundled interpreter is the
+# one that runs. `ui --tray` is the default for a menu launch, because a person who clicks
+# an entry point expects the icon to appear and the page to open, not a terminal that
+# exits when they close it. The bare `gamepadspeak check --json` path needs no tray and
+# no display; `--no-tray` covers the headless case (`docs/ui-spec.md`, Revision 2, 3).
+#
+# `Icon` is the basename only. The AppImage root carries gamepadspeak.png and the
+# hicolor tree, both produced from packaging/icon.svg, and a desktop entry that pointed
+# at an absolute path would resolve outside the AppDir on a system install.
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=GamepadSpeak
+GenericName=Speech to chat
+Comment=Controller triggered speech to chat for World of Warcraft
+Exec=AppRun ui --tray
+Icon=gamepadspeak
+Terminal=false
+Categories=Game;Utility;
+Keywords=world of warcraft;controller;speech;microphone;voice;
+# The page the tray opens is titled "GamepadSpeak" and the window class a browser
+# reports for it is derived from the URL's title, not from this file. StartupWMClass
+# names the tray-only startup window so a launcher that groups windows does not show
+# two icons while the browser is still loading.
+StartupWMClass=GamepadSpeak
+StartupNotify=false

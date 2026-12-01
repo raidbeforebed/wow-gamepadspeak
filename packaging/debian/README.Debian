@@ -1,0 +1,23 @@
+gamepadspeak for Debian
+-----------------------
+
+The tree at the repository root is the whole package: packaging/debian only
+describes it, and packaging/build_deb.sh turns it into a .deb without a build
+step, because there is nothing to compile. The Python package is pure stdlib
+and the engine is two scripts: gamepadspeak_engine.py and desktop_x11.py, the one
+module that knows about the desktop.
+
+Layout this installs:
+
+  /usr/bin/gamepadspeak                    packaging/gamepadspeak
+  /usr/lib/gamepadspeak/helper/            the helper scripts
+  /usr/share/gamepadspeak/gamepadspeak/    the CLI and core package
+  /usr/share/doc/gamepadspeak/examples/    the local launcher and installer
+
+Nothing is copied into a game folder by debian/postinst. Revision 2 of
+docs/ui-spec.md deleted the in-game component, so there is nothing to copy:
+the engine opens the chat box, types, sends and closes it with the client's own
+keys. postinst would also run as root and cannot know which game folder belongs
+to which user.
+
+ -- TODO set a real maintainer before publishing <nobody@example.invalid>

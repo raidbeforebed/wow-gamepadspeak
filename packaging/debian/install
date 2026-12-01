@@ -1,0 +1,9 @@
+packaging/debian/postinst /usr/bin/gamepadspeak
+packaging/gamepadspeak /usr/bin/gamepadspeak
+helper/ usr/lib/gamepadspeak/helper/
+gamepadspeak-cli usr/bin/gamepadspeak-cli
+local/install-forever.sh usr/share/doc/gamepadspeak/examples/
+local/run-forever.sh usr/share/doc/gamepadspeak/examples/
+docs/ui-spec.md usr/share/doc/gamepadspeak/
+docs/check-json.md usr/share/doc/gamepadspeak/
+docs/core-contract.md usr/share/doc/gamepadspeak/

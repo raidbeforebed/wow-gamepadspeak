@@ -1,0 +1,28 @@
+[project]
+name = "gamepadspeak-helper"
+version = "0.1.0"
+description = "Controller-triggered voice-to-chat engine for World of Warcraft"
+requires-python = ">=3.10,<3.14"
+dependencies = [
+    "pygame-ce>=2.5",
+    "sounddevice>=0.5",
+    "numpy>=1.26",
+    "pynput>=1.8",
+    # faster-whisper is optional: transcription normally goes to a Whisper HTTP service, and
+    # the in-process model is only an offline fallback. Install it with
+    #   pip install '.[local-whisper]'
+    # which is what local/install-forever.sh --with-local-whisper does.
+]
+
+[project.optional-dependencies]
+local-whisper = ["faster-whisper>=1.1"]
+
+[project.scripts]
+gamepadspeak-helper = "gamepadspeak_engine:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+include = ["gamepadspeak_engine.py", "desktop_x11.py"]

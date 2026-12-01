@@ -1,0 +1,62 @@
+# Maintainer: TODO set a real maintainer before publishing <nobody@example.invalid>
+# Arch package for GamepadSpeak. Build it with:
+#
+#   cd packaging/arch && makepkg -sf
+#
+# makepkg needs fakeroot and a build user, so packaging/arch/build_arch.py does
+# the same install into a staging root without them, and
+# packaging/tests/test_packaging.py uses that. This file is the declared
+# metadata: name, version and dependencies.
+#
+# The tree is the repository. The CLI and core are stdlib Python and the engine
+# is two scripts, so nothing is compiled and no source tarball is fetched:
+# makepkg installs from the checkout it is run in.
+pkgname=gamepadspeak
+pkgver=0.1.0
+pkgrel=1
+pkgdesc="Controller-triggered speech to chat for WoW Forever"
+arch=('any')
+url="https://github.com/kubeden/gps"
+# Upstream ships no licence file, so there is no identifier to write here that
+# would be true. Replace this once the upstream author states one.
+license=('custom')
+depends=('python' 'python-numpy' 'python-pygame' 'python-sounddevice' 'python-pynput'
+         'portaudio' 'xdotool')
+optdepends=('python-faster-whisper: in-process transcription instead of a Whisper service'
+            'python-gobject: a native app window instead of a browser tab'
+            'webkit2gtk-4.1: the engine that window renders with')
+# There is no .install script on purpose: post_install would run as root and
+# cannot know which game folder belongs to which user. Revision 2 of
+# docs/ui-spec.md dropped the in-game component entirely, so nothing is copied
+# into a game folder at all. packaging/tests/test_packaging.py asserts that no
+# such hook exists and that nothing a package runs writes into a game folder.
+source=()
+sha256sums=()
+
+package() {
+  local root="${startdir:-.}"
+  install -dm755 "$pkgdir/usr/bin" \
+                 "$pkgdir/usr/lib/gamepadspeak/helper" \
+                 "$pkgdir/usr/share/gamepadspeak" \
+                 "$pkgdir/usr/share/applications" \
+                 "$pkgdir/usr/share/doc/gamepadspeak"
+  install -m755 "$root/packaging/gamepadspeak" "$pkgdir/usr/bin/gamepadspeak"
+  install -m755 "$root/gamepadspeak-cli" "$pkgdir/usr/bin/gamepadspeak-cli"
+  install -m644 "$root/helper/gamepadspeak_engine.py" \
+                "$root/helper/desktop_x11.py" "$root/helper/gpu_stt.py" \
+                "$pkgdir/usr/lib/gamepadspeak/helper/"
+  cp -a "$root/gamepadspeak" "$pkgdir/usr/share/gamepadspeak/gamepadspeak"
+  find "$pkgdir/usr/share/gamepadspeak/gamepadspeak" -name '__pycache__' \
+       -prune -exec rm -rf {} +
+
+  # The served UI, and the desktop entry that starts it. Without these the
+  # package installs a check command and no way for a stranger to use the tool.
+  cp -a "$root/webui" "$pkgdir/usr/share/gamepadspeak/webui"
+  find "$pkgdir/usr/share/gamepadspeak/webui" -name '__pycache__' \
+       -prune -exec rm -rf {} +
+  install -m644 "$root/packaging/gamepadspeak.desktop" \
+                "$pkgdir/usr/share/applications/gamepadspeak.desktop"
+
+  install -m644 "$root/docs/ui-spec.md" "$root/docs/check-json.md" \
+                "$root/docs/core-contract.md" "$pkgdir/usr/share/doc/gamepadspeak/"
+}

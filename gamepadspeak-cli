@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Launcher for the `gamepadspeak` CLI. There is no installed console script yet, so this
+# is the entry point the README, the installer and CI call:
+#
+#   ./gamepadspeak-cli check --json
+#
+# It resolves its own directory, so it works from any working directory and from a
+# symlink on PATH. `python3 -m gamepadspeak.cli check --json` is equivalent.
+set -euo pipefail
+here=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
+PY=${GAMEPADSPEAK_PYTHON:-python3}
+exec "$PY" -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from gamepadspeak.cli import main; raise SystemExit(main())' "$here" "$@"
