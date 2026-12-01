@@ -1,0 +1,17 @@
+#!/bin/sh
+# Maintainer script: run before a reinstall or an upgrade.
+#
+# What it does: nothing, for the same reason debian/postinst does. Files this
+# package owns are replaced by dpkg; the game folder is the user's and this
+# script runs as root, so it has no business touching it.
+#
+# packaging/tests/test_packaging.py runs this under `sh` too.
+set -eu
+case "${1:-}" in
+    install|upgrade|remove|deconfigure) ;;
+    *)
+        echo "gamepadspeak prerm: unexpected argument '$1'" >&2
+        exit 1
+        ;;
+esac
+exit 0

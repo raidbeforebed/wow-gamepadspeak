@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=GamepadSpeak
+Comment=Controller triggered speech to chat for World of Warcraft
+# `gamepadspeak ui` serves the page on loopback, prints a tokenized URL and opens
+# the browser. Terminal=false is the point: the tool is unusable from a terminal.
+Exec=gamepadspeak ui
+Terminal=false
+Categories=Game;
+Keywords=world of warcraft;controller;speech;microphone;
+StartupNotify=false

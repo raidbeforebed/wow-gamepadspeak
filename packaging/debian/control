@@ -1,0 +1,24 @@
+Source: gamepadspeak
+Section: utils
+Priority: optional
+Maintainer: TODO set a real maintainer before publishing <nobody@example.invalid>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+Homepage: https://github.com/kubeden/gps
+
+Package: gamepadspeak
+Architecture: all
+Maintainer: TODO set a real maintainer before publishing <nobody@example.invalid>
+Depends: ${misc:Depends}, python3 (>= 3.10), python3-numpy, python3-pygame, python3-sounddevice, python3-pynput, libportaudio2, xdotool
+Recommends: python3-faster-whisper, python3-gi, gir1.2-gtk-3.0, gir1.2-webkit2-4.1
+Description: controller-triggered speech to chat for WoW Forever
+ Hold a modifier and press one controller button, talk, press again: the words
+ are transcribed by a Whisper service and typed into the game's chat box.
+ .
+ This package installs the controller engine and the gamepadspeak command,
+ which runs the eight readiness checks and reports which one is red. There is
+ no in-game component: the engine opens the chat box, types, sends and closes
+ it again, so nothing is ever copied into a game folder.
+ .
+ Needs an X11 session: keystroke injection does not work on Wayland.

@@ -1,0 +1,25 @@
+# upstream
+helper/.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# local: machine state, never in the repo
+#   requirements-forever.txt  generated from the chosen dependency set
+#   trigger.json             this pad's raw button indices, from --probe
+#   wow-dir.txt              where the game is installed on this machine
+local/requirements-forever.txt
+local/trigger.json
+local/wow-dir.txt
+
+# packaging: everything a build writes
+/packaging/arch/pkg/
+/packaging/arch/src/
+/packaging/arch/*.pkg.tar.*
+*.deb
+# The AppImage build: dist/ is the artefact (a release asset, not a commit), build/ is the
+# AppDir plus the downloaded interpreter, wheels and appimagetool, and squashfs-root/ is
+# what `--appimage-extract` leaves behind. Together they are well over 200 MB.
+/dist/
+/build/
+/squashfs-root/

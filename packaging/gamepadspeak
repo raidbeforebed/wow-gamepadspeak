@@ -1,0 +1,22 @@
+#!/bin/sh
+# The installed entry point for a system package.
+#
+# Packaging installs the Python tree into a private directory
+# (/usr/share/gamepadspeak by default) rather than into the system
+# site-packages, because the package has no build step and this keeps the
+# installed files identical to the checkout. This launcher puts that directory
+# on sys.path and calls the same entry point as ./gamepadspeak-cli:
+#
+#   gamepadspeak check --json
+#
+# GPS_LIBDIR overrides where the tree lives, which the packaging test uses to
+# run the installed copy from a scratch prefix.
+set -eu
+libdir=${GPS_LIBDIR:-/usr/share/gamepadspeak}
+py=${GAMEPADSPEAK_PYTHON:-python3}
+if [ ! -f "$libdir/gamepadspeak/cli.py" ]; then
+    echo "gamepadspeak: no Python tree at $libdir" >&2
+    echo "gamepadspeak: reinstall the package, or set GPS_LIBDIR to where it lives" >&2
+    exit 1
+fi
+exec "$py" -c 'import sys; sys.path.insert(0, sys.argv.pop(1)); from gamepadspeak.cli import main; raise SystemExit(main())' "$libdir" "$@"

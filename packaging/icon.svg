@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="GamepadSpeak">
+  <title>GamepadSpeak</title>
+  <!--
+    Charcoal tile, one coral glyph. The mark is a microphone only: at 32px in a tray or a
+    task switcher every extra element turns to mush, and the product is a microphone
+    bridge, so the glyph states the one thing that is always true about it.
+  -->
+  <rect width="512" height="512" rx="112" fill="#1a1a1a"/>
+  <rect x="17" y="17" width="478" height="478" rx="97" fill="none" stroke="#2e2e2e" stroke-width="2"/>
+
+  <g transform="translate(0,-6)">
+  <!-- capsule -->
+  <rect x="196" y="92" width="120" height="204" rx="60" fill="#ff5c4d"/>
+  <!-- cradle -->
+  <path d="M156 256a100 100 0 0 0 200 0" fill="none" stroke="#ff5c4d" stroke-width="30"
+        stroke-linecap="round"/>
+  <!-- stem and base -->
+  <rect x="241" y="352" width="30" height="62" rx="15" fill="#ff5c4d"/>
+  <rect x="194" y="412" width="124" height="24" rx="12" fill="#ff5c4d"/>
+  </g>
+</svg>

@@ -1,0 +1,22 @@
+#!/usr/bin/make -f
+# There is nothing to build: the Python package is stdlib only and the engine is
+# two scripts. dh runs the maintainer scripts and puts them in the control
+# archive, which is the only machinery needed.
+%:
+	dh $@
+
+override_dh_auto_build:
+	:
+
+override_dh_auto_configure:
+	:
+
+override_dh_auto_test:
+	python3 local/tests/test_packaging.py
+
+# A pure-Python package with no compiled extension needs no shlibs or symbols.
+override_dh_makeshlibs:
+	:
+
+override_dh_shlibdeps:
+	:

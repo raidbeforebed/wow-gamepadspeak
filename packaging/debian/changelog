@@ -1,0 +1,13 @@
+gamepadspeak (0.1.0-1) unstable; urgency=medium
+
+  * Package the engine and the gamepadspeak check command. The in-game
+    component is gone: revision 2 of the spec drops it, and readiness is eight
+    checks rather than nine.
+  * The engine is this project's own code, written to the JSONL contract the
+    supervisor and the UI already speak.
+  * The package depends on xdotool, libportaudio2 and the Python modules the
+    engine imports, because they are needed to start at all. The local Whisper
+    fallback is a Recommends, because the default path transcribes through a
+    Whisper service that the user already runs.
+
+ -- TODO set a real maintainer before publishing <nobody@example.invalid>  Mon, 23 Nov 2026 00:00:00 +0000

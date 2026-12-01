@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GamepadSpeak</title>
+<style>
+:root{
+  --bg:#1a1a1a; --surface:#262626; --surface-2:#2e2e2e; --line:#333333;
+  --text:#ffffff; --muted:#a8a8a8;
+  --accent:#ff5c4d; --accent-ink:#1a1a1a;
+  --ok:#4caf50; --warn:#e0a44a; --bad:#e5484d;
+  --r:14px; --r-sm:8px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{
+  background:var(--bg); color:var(--text);
+  font:14px/1.5 "Inter","SF Pro Text",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+a{color:var(--accent)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+body.health-red .app{box-shadow:inset 0 3px 0 var(--bad)}
+
+/* rail */
+.rail{background:#202020;border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column;gap:26px}
+.brand{font-size:15px;font-weight:600;letter-spacing:-.01em;padding:0 8px}
+.brand span{display:block;color:var(--muted);font-size:11.5px;font-weight:400;margin-top:4px}
+nav{display:flex;flex-direction:column;gap:2px}
+.nav{appearance:none;background:transparent;border:0;border-radius:var(--r-sm);color:var(--muted);cursor:pointer;
+  font:inherit;font-size:13.5px;padding:9px 12px;text-align:left;position:relative;transition:background .12s,color .12s}
+.nav:hover{background:var(--surface);color:var(--text)}
+.nav[aria-current="page"]{background:#2f2f2f;color:var(--text);font-weight:500}
+.nav[aria-current="page"]::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:2px;border-radius:2px;background:var(--accent)}
+.rail-foot{color:#6f6f6f;font-size:11.5px;margin-top:auto;padding:0 8px;line-height:1.45}
+.rail-foot p{margin:10px 0 0}
+.quit{appearance:none;background:transparent;border:1px solid var(--line);border-radius:var(--r-sm);
+  color:var(--muted);cursor:pointer;font:inherit;font-size:11.5px;padding:7px 10px;width:100%;text-align:left}
+.quit:hover{border-color:rgba(229,72,77,.5);color:var(--text)}
+.quit:disabled{opacity:.6;cursor:default}
+
+/* main */
+.main{padding:32px;width:100%;max-width:1240px}
+header{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:14px;font-weight:600;margin:0;letter-spacing:-.01em}
+.sub{color:var(--muted);margin:0;font-size:13px}
+
+/* state pill */
+.pill{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:500;
+  border:1px solid var(--line);background:var(--surface);color:var(--muted);white-space:nowrap}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor;flex:0 0 auto}
+.pill.ok{color:var(--ok);border-color:rgba(76,175,80,.35);background:rgba(76,175,80,.10)}
+.pill.warn{color:var(--warn);border-color:rgba(224,164,74,.35);background:rgba(224,164,74,.10)}
+.pill.bad{color:var(--bad);border-color:rgba(229,72,77,.40);background:rgba(229,72,77,.12)}
+.health-error{color:var(--bad);font-size:13px;margin:12px 0 0}
+
+/* KPI strip */
+.kpis{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));margin:26px 0 4px}
+.kpi{--state:var(--line);position:relative;overflow:hidden;background:linear-gradient(180deg,#2b2b2b,#262626);
+  border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.kpi::before{content:"";position:absolute;left:0;top:0;right:0;height:3px;background:var(--state)}
+.kpi.ok{--state:var(--ok)} .kpi.warn{--state:var(--warn)} .kpi.bad{--state:var(--bad)}
+.kpi-label{color:var(--muted);font-size:11px;font-weight:500;letter-spacing:.09em;text-transform:uppercase}
+.kpi-value{font-size:28px;font-weight:700;letter-spacing:-.03em;line-height:1.15;margin:10px 0 4px}
+.kpi-note{color:var(--muted);font-size:12.5px}
+.kpi-value{color:var(--text)}
+
+/* banner + sections */
+.banner{border:1px solid var(--line);border-radius:var(--r);margin:20px 0 0;padding:16px 18px;background:var(--surface)}
+.banner.red{border-color:var(--line);border-left:3px solid var(--bad);background:#232323;color:#e8e8e8;font-size:13px;padding:12px 16px}
+.screen{margin-top:28px}
+.row{align-items:center;display:flex;gap:16px;justify-content:space-between;flex-wrap:wrap}
+
+/* buttons */
+button.primary,button.secondary{appearance:none;border-radius:var(--r-sm);cursor:pointer;font:inherit;font-size:13.5px;
+  font-weight:600;padding:9px 15px;transition:filter .12s,background .12s,border-color .12s}
+button.primary{background:var(--accent);border:1px solid transparent;color:var(--accent-ink)}
+button.primary:hover:not(:disabled){filter:brightness(1.07)}
+button.primary:disabled{opacity:.5;cursor:default}
+button.secondary{background:var(--surface-2);border:1px solid #3a3a3a;color:var(--text)}
+button.secondary:hover{background:#343434;border-color:#3f3f3f}
+button:focus-visible,.nav:focus-visible,select:focus-visible{outline:2px solid rgba(255,92,77,.6);outline-offset:2px}
+
+.summary{font-size:15px;font-weight:600;margin:0 0 3px;letter-spacing:-.01em}
+.muted{color:var(--muted)}
+.stale{color:var(--warn)}
+
+/* readiness legs */
+.legs{display:grid;gap:20px;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));margin-top:20px}
+.leg{--state:var(--line);background:linear-gradient(180deg,#2b2b2b,#262626);border:1px solid var(--line);
+  border-radius:var(--r);padding:20px 22px 18px;display:flex;flex-direction:column;position:relative;overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035)}
+.leg::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--state)}
+.leg.pass{--state:var(--ok)} .leg.fail{--state:var(--bad)} .leg.unknown{--state:var(--warn)}
+.leg-top{align-items:center;display:flex;gap:10px;justify-content:space-between}
+.leg h2{display:flex;align-items:center;gap:9px}
+.leg h2::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--state);flex:0 0 auto}
+.leg .state{font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--state)}
+.leg p{color:var(--muted);margin:10px 0 0;font-size:13px}
+.leg details{margin-top:auto;padding-top:12px}
+.leg .fix-row{align-items:flex-start;display:flex;gap:8px;margin-top:12px}
+.leg .fix-row pre{flex:1;margin:0}
+
+/* misc */
+pre{background:#1f1f1f;border:1px solid var(--line);border-radius:var(--r-sm);color:#d5d5d5;
+  font:12px/1.55 ui-monospace,"SFMono-Regular",Menlo,monospace;margin:10px 0 0;max-height:340px;overflow:auto;
+  padding:12px;white-space:pre-wrap;word-break:break-word}
+pre.fix{border-color:rgba(224,164,74,.30)}
+.copy{appearance:none;display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);
+  border:1px solid #3a3a3a;border-radius:var(--r-sm);color:var(--text);cursor:pointer;font:inherit;
+  font-size:12px;padding:7px 10px;flex:0 0 auto}
+.copy svg{opacity:.75}
+.copy:hover{background:#3a3a3a;border-color:#474747}
+.copy:hover svg{opacity:1}
+.copy:hover{background:#343434}
+details{margin-top:10px}
+summary{color:var(--muted);cursor:pointer;font-size:12.5px}
+summary:hover{color:var(--text)}
+.field{margin:16px 0}
+.field label{display:block;color:var(--muted);font-size:12.5px;margin-bottom:6px}
+select{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-sm);color:var(--text);
+  font:inherit;font-size:13.5px;max-width:100%;padding:9px 11px}
+.actions{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}
+.note{color:var(--muted);font-size:12.5px}
+@media (max-width:760px){
+  .app{grid-template-columns:1fr}
+  .rail{border-right:0;border-bottom:1px solid var(--line);flex-direction:row;align-items:center;gap:14px;overflow-x:auto;padding:14px}
+  .brand span,.rail-foot{display:none}
+  nav{flex-direction:row}
+  .nav[aria-current="page"]::before{left:9px;right:9px;top:auto;bottom:0;width:auto;height:2px}
+  .main{padding:20px 16px 36px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="rail">
+    <div class="brand">GamepadSpeak<span>local microphone bridge</span></div>
+    <nav aria-label="Screens">
+      <button class="nav" id="nav-checks" data-screen="checks" aria-current="page">Checks</button>
+      <button class="nav" id="nav-pad" data-screen="pad">Pad</button>
+      <button class="nav" id="nav-audio" data-screen="audio">Audio</button>
+      <button class="nav" id="nav-speech" data-screen="speech">Speech</button>
+      <button class="nav" id="nav-logs" data-screen="logs">Logs</button>
+    </nav>
+    <div class="rail-foot">
+      <button class="quit" id="quit-app" type="button">Quit GamepadSpeak</button>
+      <p>One session. This tab keeps its token in memory.</p>
+    </div>
+  </aside>
+  <div class="main">
+    <header>
+      <div>
+        <h1>Readiness and controls</h1>
+        <p class="sub">Everything here talks to this machine only.</p>
+      </div>
+      <div class="pill warn" id="health-pill" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span id="health-text">Checking helper</span></div>
+    </header>
+    <p class="health-error" id="health-error" hidden></p>
+    <div class="banner red" id="red-banner" role="alert" hidden></div>
+
+    <section class="screen" id="screen-checks">
+      <div class="row">
+        <div>
+          <h2>Checks</h2>
+          <p class="sub">Eight readiness legs. Each one can pass, fail, or be unknown.</p>
+        </div>
+        <button class="primary" id="engine-toggle" type="button" disabled>Start engine</button>
+        <button class="secondary" id="run-checks" type="button">Run checks again</button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi">
+          <div class="kpi-label">Readiness</div>
+          <div class="kpi-value" id="kpi-readiness">&ndash;</div>
+          <div class="kpi-note" id="kpi-readiness-note">no run yet</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Helper</div>
+          <div class="kpi-value" id="kpi-helper">&ndash;</div>
+          <div class="kpi-note" id="kpi-helper-note">waiting for a heartbeat</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Trigger</div>
+          <div class="kpi-value" id="kpi-pad">&ndash;</div>
+          <div class="kpi-note" id="kpi-pad-note">not captured</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">Speech</div>
+          <div class="kpi-value" id="kpi-speech">&ndash;</div>
+          <div class="kpi-note" id="kpi-speech-note">not verified</div>
+        </div>
+      </div>
+      <div class="banner" id="checks-banner">
+        <p class="summary" id="checks-summary">Not verified: nothing has run</p>
+        <p class="muted" id="checks-age">no check has run yet</p>
+      </div>
+      <div class="legs" id="legs"></div>
+    </section>
+
+    <section class="screen" id="screen-pad" hidden>
+      <h2>Pad</h2>
+      <p class="sub">Configured trigger and any connected controllers.</p>
+      <div class="actions">
+        <button class="secondary" id="capture-pad" type="button">Capture trigger</button>
+        <button class="secondary" id="refresh-pad" type="button">Refresh pads</button>
+      </div>
+      <pre id="pad-body">Loading</pre>
+    </section>
+
+    <section class="screen" id="screen-audio" hidden>
+      <h2>Audio</h2>
+      <p class="sub">Input devices and a two second level test.</p>
+      <div class="actions">
+        <button class="secondary" id="audio-test" type="button">Test microphone</button>
+        <button class="secondary" id="refresh-audio" type="button">Refresh devices</button>
+      </div>
+      <pre id="audio-body">Loading</pre>
+      <pre id="audio-result" hidden></pre>
+    </section>
+
+    <section class="screen" id="screen-speech" hidden>
+      <h2>Speech</h2>
+      <p class="sub">Where transcription comes from. The token itself is never displayed or
+        logged; only the path to the file holding it.</p>
+      <div class="field">
+        <label for="speech-url">Service address</label>
+        <input id="speech-url" type="text" spellcheck="false" placeholder="the address your service listens on">
+      </div>
+      <div class="field">
+        <label for="speech-token">File containing the service token</label>
+        <input id="speech-token" type="text" spellcheck="false" placeholder="the file your service issued">
+      </div>
+      <div class="field">
+        <label for="speech-stage">Folder the service can read, used to hand it each clip</label>
+        <input id="speech-stage" type="text" spellcheck="false" placeholder="a directory inside the service's allow-root">
+      </div>
+      <div class="field">
+        <label for="speech-language">Language</label>
+        <input id="speech-language" type="text" spellcheck="false" placeholder="en">
+      </div>
+      <div class="actions">
+        <button class="primary" id="speech-save" type="button">Save</button>
+        <button class="secondary" id="speech-test" type="button">Test speech</button>
+      </div>
+      <p class="note" id="speech-note"></p>
+      <pre id="speech-body">Loading</pre>
+      <pre id="speech-result" hidden></pre>
+    </section>
+
+    <section class="screen" id="screen-logs" hidden>
+      <h2>Logs</h2>
+      <p class="sub">The last lines of each log. Nothing outside the log folder is read.</p>
+      <div class="field">
+        <label for="log-files">Log file</label>
+        <select id="log-files"></select>
+      </div>
+      <div class="actions">
+        <button class="secondary" id="refresh-logs" type="button">Refresh</button>
+      </div>
+      <p class="note" id="log-note"></p>
+      <pre id="log-lines">Loading</pre>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  var params = new URLSearchParams(window.location.search);
+  var token = params.get("t") || "";
+  var since = 0;
+  var checkedAt = 0;
+  var haveChecks = false;
+  var screen = "checks";
+  var logName = "";
+
+  if (!token) {
+    document.body.innerHTML = "<main class=\"main\"><h1>This page needs its token</h1><p>Open the URL printed by python3 -m webui.</p></main>";
+    return;
+  }
+
+  function esc(value) {
+    return String(value == null ? "" : value);
+  }
+
+  function api(path, options) {
+    options = options || {};
+    var method = options.method || "GET";
+    var url = path;
+    var init = { method: method, headers: {} };
+    if (method === "GET") {
+      url += (url.indexOf("?") >= 0 ? "&" : "?") + "t=" + encodeURIComponent(token);
+    } else {
+      init.headers["X-GPS-Token"] = token;
+    }
+    if (options.body !== undefined) {
+      init.headers["Content-Type"] = "application/json";
+      init.body = JSON.stringify(options.body);
+    }
+    return fetch(url, init).then(function (response) {
+      return response.json().catch(function () {
+        return { error: "the server returned no JSON" };
+      }).then(function (data) {
+        if (!response.ok) {
+          throw new Error(data.error || ("HTTP " + response.status));
+        }
+        return data;
+      });
+    });
+  }
+
+  function text(id, value) {
+    var node = document.getElementById(id);
+    if (node) { node.textContent = value; }
+  }
+
+  function show(id, value) {
+    var node = document.getElementById(id);
+    if (node) {
+      node.hidden = !value;
+    }
+  }
+
+  function setHealth(status) {
+    var sup = (status && status.supervisor) || {};
+    var health = sup.health || "amber";
+    var pill = document.getElementById("health-pill");
+    var word = "Starting";
+    var cls = "warn";
+    if (health === "green") {
+      word = "Helper running";
+      cls = "ok";
+    } else if (health === "red") {
+      cls = "bad";
+      if (sup.state === "stalled") {
+        word = "Stalled, no heartbeat";
+      } else if (sup.state === "failed") {
+        word = "Stopped after an error";
+      } else if (sup.state === "stopped") {
+        word = "Helper stopped";
+      } else if (sup.state === "running") {
+        // Running but deaf: this is the state that wasted an evening.
+        word = "Running, but no trigger is set";
+      } else {
+        word = "Helper error";
+      }
+    } else if (sup.attached) {
+      word = "Attached";
+    }
+    pill.className = "pill " + cls;
+    var pillText = document.getElementById("health-text");
+    if (pillText) { pillText.textContent = word; }
+    var helperKpi = document.getElementById("kpi-helper");
+    if (helperKpi) {
+      var noTrigger = sup.state === "running" && (sup.detail || {}).trigger === null;
+      // "Down" would be wrong here: the process is up, it simply cannot hear the pad.
+      helperKpi.textContent = noTrigger ? "No trigger"
+        : (health === "green") ? "Live" : (health === "red" ? "Down" : "Starting");
+      var helperCard = helperKpi.closest ? helperKpi.closest(".kpi") : null;
+      if (helperCard) { helperCard.className = "kpi " + cls; }
+    }
+    var helperNote = document.getElementById("kpi-helper-note");
+    if (helperNote) {
+      helperNote.textContent = sup.last_error
+        ? String(sup.last_error).slice(0, 88)
+        : (sup.state === "running" && (sup.detail || {}).trigger === null)
+          ? "Capture a trigger on the Pad screen, then start the engine again"
+          : word;
+    }
+    document.body.classList.toggle("health-red", health === "red");
+    var banner = document.getElementById("red-banner");
+    var detail = document.getElementById("health-error");
+    if (health === "red" && sup.last_error) {
+      banner.hidden = false;
+      banner.textContent = sup.last_error;
+      detail.hidden = false;
+      detail.textContent = sup.last_error || "";
+    } else {
+      banner.hidden = true;
+      detail.hidden = true;
+    }
+  }
+
+  function setCurrent(name) {
+    screen = name;
+    var buttons = document.querySelectorAll(".nav");
+    for (var i = 0; i < buttons.length; i += 1) {
+      if (buttons[i].getAttribute("data-screen") === name) {
+        buttons[i].setAttribute("aria-current", "page");
+      } else {
+        buttons[i].removeAttribute("aria-current");
+      }
+    }
+    var sections = document.querySelectorAll(".screen");
+    for (var j = 0; j < sections.length; j += 1) {
+      sections[j].hidden = sections[j].id !== "screen-" + name;
+    }
+    if (name === "checks" && !haveChecks) { loadChecks(false); }
+    if (name === "pad") { loadPad(); }
+    if (name === "audio") { loadAudio(); }
+    if (name === "speech") { loadSpeech(); }
+    if (name === "logs") { loadLogs(logName); }
+  }
+
+  var engineButton = document.getElementById("engine-toggle");
+  var engineRunning = false;
+
+  function setEngineButton(running, busy) {
+    if (!engineButton) { return; }
+    engineRunning = running;
+    engineButton.disabled = busy === true;
+    engineButton.textContent = busy
+      ? (running ? "Stopping..." : "Starting...")
+      : (running ? "Stop engine" : "Start engine");
+    engineButton.className = running ? "secondary" : "primary";
+  }
+
+  if (engineButton) {
+    engineButton.addEventListener("click", function () {
+      var running = engineRunning;
+      setEngineButton(running, true);
+      api(running ? "/api/helper/stop" : "/api/helper/start", { method: "POST", body: {} })
+        .then(function (payload) {
+          var state = (payload && payload.state) || (running ? "stopped" : "running");
+          setEngineButton(state === "running", false);
+          poll();
+        })
+        .catch(function (err) {
+          setEngineButton(running, false);
+          var note = document.getElementById("kpi-helper-note");
+          // api() rejects with whatever the server said, which is not always an Error.
+          var reason = (err && err.message) ? err.message : String(err || "the request failed");
+          if (note) { note.textContent = "could not " + (running ? "stop" : "start") + ": " + reason; }
+        });
+    });
+  }
+
+  function poll() {
+    api("/api/status").then(function (payload) {
+      setHealth(payload);
+      // The button follows the truth, not the last click: the engine can die on its own.
+      var sup = (payload && payload.supervisor) || {};
+      setEngineButton(sup.state === "running", false);
+    }).catch(function () {});
+    api("/api/events?since=" + since).then(function (data) {
+      if (typeof data.next === "number") { since = data.next; }
+    }).catch(function () {});
+  }
+
+  function overallText(report) {
+    var legs = report.legs || [];
+    if (!legs.length) { return "Not verified: nothing has run"; }
+    var failed = 0;
+    var unknown = 0;
+    for (var i = 0; i < legs.length; i += 1) {
+      if (legs[i].status === "fail") { failed += 1; }
+      if (legs[i].status === "unknown") { unknown += 1; }
+    }
+    if (failed) { return failed + (failed === 1 ? " check failed" : " checks failed"); }
+    if (unknown) { return "Not verified: " + unknown + (unknown === 1 ? " check is" : " checks are") + " unknown"; }
+    return "All eight checks passed";
+  }
+
+  function copyButton(value) {
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "copy";
+    button.innerHTML =
+      '<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" fill="none" '
+      + 'stroke="currentColor" stroke-width="1.4"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/>'
+      + '<path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H3.5A1.5 1.5 0 0 0 2 3v5.5A1.5 1.5 0 0 0 3.5 10H4"/></svg>'
+      + '<span>Copy fix</span>';
+    button.addEventListener("click", function () {
+      function done() {
+        var label = button.querySelector("span");
+        if (label) { label.textContent = "Copied"; } else { button.textContent = "Copied"; }
+      }
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(value).then(done, function () {});
+      } else {
+        var area = document.createElement("textarea");
+        area.value = value;
+        document.body.appendChild(area);
+        area.select();
+        try { document.execCommand("copy"); done(); } catch (error) {}
+        document.body.removeChild(area);
+      }
+    });
+    return button;
+  }
+
+  function updateKpis(legs) {
+    var counts = { pass: 0, fail: 0, unknown: 0 };
+    var byId = {};
+    for (var i = 0; i < legs.length; i += 1) {
+      var s = legs[i].status || "unknown";
+      counts[s] = (counts[s] || 0) + 1;
+      byId[legs[i].id] = legs[i];
+    }
+    var ready = document.getElementById("kpi-readiness");
+    if (ready) {
+      ready.textContent = counts.pass + " / " + legs.length;
+      var readyCard = ready.closest ? ready.closest(".kpi") : null;
+      if (readyCard) {
+        readyCard.className = "kpi " + (counts.fail ? "bad" : (counts.unknown ? "warn" : "ok"));
+      }
+    }
+    text("kpi-readiness-note", counts.fail + " failing, " + counts.unknown + " unknown");
+    var wanted = [["pad", byId.pad], ["speech", byId.speech]];
+    for (var j = 0; j < wanted.length; j += 1) {
+      var pair = wanted[j];
+      if (!pair[1]) { continue; }
+      var st = pair[1].status || "unknown";
+      var value = document.getElementById("kpi-" + pair[0]);
+      if (value) {
+        value.textContent = st === "pass" ? "Ready" : (st === "fail" ? "Not ready" : "Unknown");
+        var card = value.closest ? value.closest(".kpi") : null;
+        if (card) {
+          card.className = "kpi " + (st === "pass" ? "ok" : (st === "fail" ? "bad" : "warn"));
+        }
+      }
+      text("kpi-" + pair[0] + "-note", String(pair[1].message || "").slice(0, 88));
+    }
+  }
+
+  function renderChecks(report) {
+    haveChecks = true;
+    checkedAt = Date.parse(report.checked_at || "") || Date.now();
+    text("checks-summary", overallText(report));
+    var root = document.getElementById("legs");
+    root.textContent = "";
+    var legs = report.legs || [];
+    updateKpis(legs);
+    for (var i = 0; i < legs.length; i += 1) {
+      var leg = legs[i];
+      var card = document.createElement("article");
+      card.className = "leg " + (leg.status || "unknown");
+      var top = document.createElement("div");
+      top.className = "leg-top";
+      var title = document.createElement("h2");
+      title.textContent = esc(leg.title || leg.id);
+      top.appendChild(title);
+      var chip = document.createElement("span");
+      var status = leg.status || "unknown";
+      chip.className = "state";
+      chip.textContent = status === "pass" ? "Pass" : (status === "fail" ? "Fail" : "Unknown");
+      top.appendChild(chip);
+      card.appendChild(top);
+      var message = document.createElement("p");
+      message.textContent = esc(leg.message);
+      card.appendChild(message);
+      if (leg.fix) {
+        var row = document.createElement("div");
+        row.className = "fix-row";
+        var fix = document.createElement("pre");
+        fix.className = "fix";
+        var code = document.createElement("code");
+        code.textContent = esc(leg.fix);
+        fix.appendChild(code);
+        row.appendChild(fix);
+        row.appendChild(copyButton(esc(leg.fix)));
+        card.appendChild(row);
+      }
+      var details = document.createElement("details");
+      var summary = document.createElement("summary");
+      summary.textContent = "Details";
+      details.appendChild(summary);
+      var detail = document.createElement("pre");
+      detail.textContent = JSON.stringify(leg.detail || {}, null, 2);
+      details.appendChild(detail);
+      card.appendChild(details);
+      root.appendChild(card);
+    }
+  }
+
+  function loadChecks(refresh) {
+    var options = refresh ? { method: "POST", body: {} } : {};
+    var path = refresh ? "/api/checks/refresh" : "/api/checks";
+    var button = document.getElementById("run-checks");
+    button.disabled = true;
+    api(path, options).then(renderChecks).catch(function (error) {
+      text("checks-summary", "Could not run the checks: " + error.message);
+    }).finally(function () { button.disabled = false; });
+  }
+
+  var padWatch = null;
+
+  function padSummary(data) {
+    var lines = [];
+    var trig = (data.configured || {}).trigger || {};
+    var mod = (data.configured || {}).modifier || {};
+    lines.push("Trigger:  " + (trig.sdl_button || trig.sdl_axis || "none")
+      + (mod.sdl_axis || mod.sdl_button ? ("   + hold " + (mod.sdl_axis || mod.sdl_button)) : ""));
+    var cap = data.capture;
+    if (cap) {
+      var result = cap.ok ? "captured" : ("not captured: " + (cap.reason || "unknown"));
+      lines.push("Last attempt: " + result);
+      if (cap.ok) {
+        lines.push("  " + (cap.sdl_button || cap.sdl_axis || "?")
+          + (cap.sdl_axis && cap.sdl_button ? (" + " + cap.sdl_axis) : ""));
+      }
+    }
+    var pads = data.pads || [];
+    lines.push("Pads: " + (pads.length ? pads.map(function (p) {
+      return p.name || p.guid || "pad";
+    }).join(", ") : "none seen"));
+    if (data.error) { lines.push("Error: " + data.error); }
+    lines.push("");
+    lines.push("Hold the trigger, then the button, both inside five seconds.");
+    return lines.join("\n");
+  }
+
+  function loadPad() {
+    api("/api/pad").then(function (data) {
+      text("pad-body", padSummary(data));
+      // While a capture is in progress, keep asking until it reports: the engine answers in
+      // its own time and the page has no other way to know the result arrived.
+      var waiting = data.capture === null && padWatch !== null;
+      if (waiting) { return; }
+      if (padWatch !== null) { window.clearInterval(padWatch); padWatch = null; }
+    }).catch(function (error) { text("pad-body", "Could not read pads: " + error.message); });
+  }
+
+  function watchPad(ms) {
+    if (padWatch !== null) { window.clearInterval(padWatch); }
+    var until = Date.now() + ms;
+    padWatch = window.setInterval(function () {
+      loadPad();
+      // Stop when the capture arrives or the window plus a margin has passed, not on a fixed
+      // count: the capture may complete on the first poll or the last.
+      if (Date.now() > until + 3000) {
+        window.clearInterval(padWatch);
+        padWatch = null;
+      }
+    }, 500);
+  }
+
+  function loadAudio() {
+    api("/api/audio").then(function (data) {
+      text("audio-body", JSON.stringify(data, null, 2));
+    }).catch(function (error) { text("audio-body", "Could not read audio: " + error.message); });
+  }
+
+  function fillSpeech(cfg) {
+    var speech = (cfg && cfg.speech) || {};
+    var url = document.getElementById("speech-url");
+    var token = document.getElementById("speech-token");
+    var language = document.getElementById("speech-language");
+    var stage = document.getElementById("speech-stage");
+    if (url && !url.value) { url.value = speech.url || ""; }
+    if (token && !token.value) { token.value = speech.token_file || ""; }
+    if (stage && !stage.value) { stage.value = speech.stage_dir || ""; }
+    if (language && !language.value) { language.value = speech.language || "en"; }
+    // The API redacts the token path and says only whether one is stored, so say that
+    // somewhere rather than leaving an empty box that looks unset.
+    var note = document.getElementById("speech-note");
+    if (note && speech.token_file_set && !speech.token_file) {
+      note.textContent = "A token file is already stored; leave this blank to keep it.";
+    }
+  }
+
+  function loadSpeech() {
+    api("/api/config").then(fillSpeech).catch(function () {});
+    api("/api/speech").then(function (data) {
+      var lines = [];
+      lines.push("Service:   " + (data.endpoint || "not set"));
+      lines.push("Token:     " + (data.token_present ? "found" : "NOT SET"));
+      lines.push("Language:  " + (data.language || "en"));
+      if (data.error) { lines.push("Problem:   " + data.error); }
+      // The one sentence that turns a red leg into an action.
+      if (!data.token_present) {
+        lines.push("");
+        lines.push("No token file is set, so every transcription is refused with 401.");
+        lines.push("Point the field above at the file your Whisper service issued.");
+      }
+      text("speech-body", lines.join("\n"));
+    }).catch(function (error) { text("speech-body", "Could not read speech: " + error.message); });
+  }
+
+  var speechSave = document.getElementById("speech-save");
+  if (speechSave) {
+    speechSave.addEventListener("click", function () {
+      speechSave.disabled = true;
+      api("/api/config").then(function (cfg) {
+        var merged = cfg.config || cfg;
+        merged.speech = merged.speech || {};
+        merged.speech.url = document.getElementById("speech-url").value.trim();
+        var tokenValue = document.getElementById("speech-token").value.trim();
+        // Blank means "keep the stored one", not "delete it": the path is redacted on the way
+        // out, so a person cannot see what is there to re-enter it.
+        if (tokenValue) { merged.speech.token_file = tokenValue; }
+        merged.speech.stage_dir = document.getElementById("speech-stage").value.trim() || null;
+        merged.speech.language = document.getElementById("speech-language").value.trim() || "en";
+        // The endpoint takes {"config": {...}} and rejects a bare object with
+        // "config must be a JSON object", which is what the Save button did: it sent the
+        // merged settings unwrapped, so every save failed and the token never persisted.
+        return api("/api/config", { method: "POST", body: { config: merged } });
+      }).then(function () {
+        text("speech-note", "Saved. Restart the engine so it picks the change up.");
+        loadSpeech();
+      }).catch(function (error) {
+        text("speech-note", "Could not save: " + ((error && error.message) || error));
+      }).finally(function () { speechSave.disabled = false; });
+    });
+  }
+
+  function loadLogs(name) {
+    logName = name || "";
+    var path = "/api/logs";
+    if (logName) { path += "?name=" + encodeURIComponent(logName); }
+    api(path).then(function (data) {
+      var select = document.getElementById("log-files");
+      select.textContent = "";
+      var files = data.files || [];
+      for (var i = 0; i < files.length; i += 1) {
+        var option = document.createElement("option");
+        option.value = files[i].name;
+        option.textContent = files[i].name;
+        select.appendChild(option);
+      }
+      if (data.name) { select.value = data.name; logName = data.name; }
+      text("log-note", data.truncated ? "Showing the last lines only" : "");
+      text("log-lines", (data.lines || []).join("\n"));
+    }).catch(function (error) {
+      text("log-lines", "Could not read logs: " + error.message);
+    });
+  }
+
+  var navs = document.querySelectorAll(".nav");
+  for (var n = 0; n < navs.length; n += 1) {
+    navs[n].addEventListener("click", function () {
+      setCurrent(this.getAttribute("data-screen"));
+    });
+  }
+
+  var quitButton = document.getElementById("quit-app");
+  if (quitButton) {
+    quitButton.addEventListener("click", function () {
+      if (!window.confirm("Quit GamepadSpeak? The engine stops with it.")) { return; }
+      quitButton.disabled = true;
+      quitButton.textContent = "Stopping...";
+      api("/api/quit", { method: "POST" }).then(function () {
+        quitButton.textContent = "Stopped. Close this tab.";
+        // The server is gone now, so stop polling: otherwise every timer tick logs a
+        // failed request to the console and the page looks broken when it is merely closed.
+        if (window.__gpStopPolling) { window.__gpStopPolling(); }
+      }).catch(function () {
+        quitButton.textContent = "Could not stop it";
+        quitButton.disabled = false;
+      });
+    });
+  }
+
+  document.getElementById("run-checks").addEventListener("click", function () { loadChecks(true); });
+  document.getElementById("refresh-pad").addEventListener("click", loadPad);
+  document.getElementById("refresh-audio").addEventListener("click", loadAudio);
+  document.getElementById("refresh-logs").addEventListener("click", function () { loadLogs(logName); });
+
+  document.getElementById("capture-pad").addEventListener("click", function () {
+    var button = this;
+    button.disabled = true;
+    // Five seconds, not half a second. Half a second is a race, not a gesture: any
+        // human takes longer than that to move from the trigger to the button,
+        // and a window that expires mid-gesture reports "the modifier did not
+        // arrive" about a press that happened.
+        api("/api/helper/capture", { method: "POST", body: { window_ms: 5000 } }).then(function (data) {
+      if (!data.sent) {
+        text("pad-body", "Could not ask the engine: start the engine first, then try again.");
+        button.disabled = false;
+        return;
+      }
+      text("pad-body", "Listening... hold the trigger, then press the button.");
+      watchPad(5000);
+    }).catch(function (error) {
+      text("pad-body", "Capture failed: " + error.message);
+    }).finally(function () { button.disabled = false; });
+  });
+
+  document.getElementById("audio-test").addEventListener("click", function () {
+    var button = this;
+    button.disabled = true;
+    button.textContent = "Listening for 2 s";
+    api("/api/audio/test", { method: "POST", body: {} }).then(function (data) {
+      show("audio-result", true);
+      text("audio-result", JSON.stringify(data, null, 2));
+    }).catch(function (error) {
+      show("audio-result", true);
+      text("audio-result", "Microphone test failed: " + error.message);
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = "Test microphone";
+    });
+  });
+
+  document.getElementById("speech-test").addEventListener("click", function () {
+    var button = this;
+    button.disabled = true;
+    button.textContent = "Testing";
+    api("/api/speech/test", { method: "POST", body: {} }).then(function (data) {
+      show("speech-result", true);
+      text("speech-result", JSON.stringify(data, null, 2));
+    }).catch(function (error) {
+      show("speech-result", true);
+      text("speech-result", "Speech test failed: " + error.message);
+    }).finally(function () {
+      button.disabled = false;
+      button.textContent = "Test speech";
+    });
+  });
+
+  document.getElementById("log-files").addEventListener("change", function () {
+    loadLogs(this.value);
+  });
+
+  var pollTimer = window.setInterval(poll, 1500);
+  // The Quit button needs a way to stop this, since the server it polls will be gone.
+  window.__gpStopPolling = function () { window.clearInterval(pollTimer); };
+  window.setInterval(function () {
+    var node = document.getElementById("checks-age");
+    if (!checkedAt) { node.textContent = "no check has run yet"; node.className = "muted"; return; }
+    var age = Math.max(0, Math.round((Date.now() - checkedAt) / 1000));
+    node.textContent = (age === 1 ? "checked 1 s ago" : "checked " + age + " s ago");
+    if (age >= 60) {
+      node.textContent += " (stale)";
+      node.className = "muted stale";
+    } else {
+      node.className = "muted";
+    }
+  }, 1000);
+
+  setCurrent("checks");
+  poll();
+})();
+</script>
+</body>
+</html>

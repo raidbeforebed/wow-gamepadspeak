@@ -1,0 +1,17 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: gps
+Upstream-Contact: kubeden
+Source: https://github.com/kubeden/gps
+
+Files: *
+Copyright: kubeden
+License: other
+ Upstream ships no licence file. Under the Berne convention that means its
+ default copyright applies and this derivative is redistributed under no
+ licence at all. Keep the package private until the upstream author says
+ otherwise. This paragraph is the honest record of that, not a grant of
+ rights.
+Comment: Revision 2 of docs/ui-spec.md is a clean-room rewrite. The in-game
+ component is deleted, and the helper is replaced by helper/gamepadspeak_engine.py,
+ written to the JSONL contract in gamepadspeak/core/protocol.py rather than edited
+ from the upstream file. No upstream source text remains in this package.
